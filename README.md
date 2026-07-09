@@ -20,6 +20,16 @@ Then reload Pi resources if Pi is already running:
 
 The package name is `deepwork`; it provides the native DeepWork extension and packaged skills/prompts for Pi.
 
+## Use with Claude Code
+
+Claude Code has no Pi-style native extension API, so this repository also ships a Claude Code bridge that reuses the same TypeScript core: an MCP stdio server plus a Claude Code plugin (commands, skills, and a DeepSchema write-feedback hook). After `npm ci` in a checkout, load it with:
+
+```bash
+claude --plugin-dir /path/to/deepwork
+```
+
+See [docs/claude-code.md](docs/claude-code.md) for setup options, the capability mapping, and known gaps. Pi usage is unchanged and remains MCP-free.
+
 ## Local development
 
 Clone this repository and install dependencies:

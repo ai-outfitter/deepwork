@@ -1,0 +1,16 @@
+{
+  "name": "deepwork",
+  "description": "DeepWork workflows, DeepWork Reviews, and DeepSchema for Claude Code via the native TypeScript core.",
+  "author": {
+    "name": "AI Outfitter",
+    "url": "https://github.com/ai-outfitter/deepwork"
+  },
+  "homepage": "https://github.com/ai-outfitter/deepwork",
+  "license": "BSL-1.1",
+  "mcpServers": {
+    "deepwork": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/node_modules/.bin/tsx",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/src/mcp/server.ts"]
+    }
+  }
+}
