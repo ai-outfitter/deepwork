@@ -36,6 +36,7 @@
     "typebox": "*"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
     "ajv": "^8.20.0",
     "yaml": "^2.9.0"
   },
@@ -46,6 +47,7 @@
     "@vitest/coverage-v8": "^4.1.6",
     "eslint": "^10.4.0",
     "globals": "^17.6.0",
+    "tsx": "^4.23.0",
     "typebox": "^1.1.38",
     "typescript": "^5.8.0",
     "typescript-eslint": "^8.60.0",
