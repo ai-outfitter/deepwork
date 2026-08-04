@@ -2,7 +2,7 @@
 
 `deepwork` is the native Pi package for DeepWork workflows, DeepWork Reviews, and DeepSchema.
 
-This package is intentionally native to Pi: it does **not** require `.mcp.json`, does **not** start a DeepWork MCP server, and does **not** route Pi tools through MCP. Runtime implementation work reuses existing DeepWork behavior through native TypeScript implementations and a narrow compatibility bridge where behavior has not yet been ported.
+The Pi extension is intentionally native: it does **not** require `.mcp.json`, does **not** start a DeepWork MCP server, and does **not** route Pi tools through MCP. That is a property of the Pi path (`PI-REQ-001`), not of the repository — Claude Code and Codex have no equivalent extension API, so they are served by a separate bundled MCP entry point that the Pi path never loads. Runtime implementation work reuses existing DeepWork behavior through native TypeScript implementations and a narrow compatibility bridge where behavior has not yet been ported.
 
 ## Install from GitHub
 
@@ -18,7 +18,32 @@ Then reload Pi resources if Pi is already running:
 /reload
 ```
 
-The package name is `deepwork`; it provides the native DeepWork extension and packaged skills/prompts for Pi.
+The published package is `@ai-outfitter/deepwork`; it provides the native DeepWork extension and packaged skills/prompts for Pi, and the plugin surfaces for Claude Code and Codex.
+
+## Use with Claude Code
+
+```bash
+claude plugin marketplace add ai-outfitter/deepwork
+claude plugin install deepwork@ai-outfitter
+```
+
+For a checkout, `npm ci && npm run build`, then `claude --plugin-dir /path/to/deepwork`.
+
+See [docs/claude-code.md](docs/claude-code.md) for setup options, the capability mapping, and known gaps.
+
+## Use with Codex
+
+```bash
+npm install -g @ai-outfitter/deepwork
+codex plugin marketplace add ai-outfitter/deepwork
+codex plugin add deepwork@ai-outfitter
+```
+
+Codex passes a plugin MCP server almost no environment, so `DEEPWORK_*` settings
+must be declared in the plugin's own config rather than exported in your shell.
+See [docs/codex.md](docs/codex.md).
+
+Pi usage is unchanged and remains MCP-free on both counts.
 
 ## Local development
 

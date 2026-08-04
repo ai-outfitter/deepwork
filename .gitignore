@@ -1,4 +1,8 @@
 node_modules/
 coverage/
-dist/
+# dist/mcp is deliberately tracked: Claude Code installs a plugin by copying the
+# git tree, so the bundled MCP entry points must be in it. Nothing else in dist/ is.
+dist/*
+!dist/mcp/
 .DS_Store
+*.tgz

@@ -1,0 +1,18 @@
+{
+  "name": "deepwork",
+  "version": "0.2.2",
+  "description": "DeepWork workflows, DeepWork Reviews, and DeepSchema for Claude Code via the native TypeScript core.",
+  "author": {
+    "name": "AI Outfitter",
+    "url": "https://github.com/ai-outfitter/deepwork"
+  },
+  "homepage": "https://github.com/ai-outfitter/deepwork",
+  "repository": "https://github.com/ai-outfitter/deepwork",
+  "license": "BSL-1.1",
+  "keywords": [
+    "deepwork",
+    "workflow",
+    "reviews",
+    "deepschema"
+  ]
+}

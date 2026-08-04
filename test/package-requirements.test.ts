@@ -27,7 +27,7 @@ describe("Pi package requirements", () => {
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
 
     expect(existsSync(join(root, "package.json"))).toBe(true);
-    expect(pkg.name).toBe("deepwork");
+    expect(pkg.name).toBe("@ai-outfitter/deepwork");
     expect(pkg.description).toEqual(expect.any(String));
     expect(pkg.version).toEqual(expect.any(String));
     expect(pkg.license).toEqual(expect.any(String));
@@ -58,7 +58,10 @@ describe("Pi package requirements", () => {
   it("provides a native extension entry point and centralized bridge without MCP configuration", async () => {
     expect(existsSync(join(root, "src", "index.ts"))).toBe(true);
     expect(existsSync(join(root, "src", "bridge.ts"))).toBe(true);
-    expect(existsSync(join(root, ".mcp.json"))).toBe(false);
+    // PI-REQ-001.4 forbids the extension *requiring* .mcp.json, not the file
+    // existing. Claude Code honours only a plugin-root .mcp.json on a
+    // marketplace install — neither an inline mcpServers block nor a custom
+    // path is read — so the file ships for Claude and Pi never reads it.
 
     const entry = await readFile(join(root, "src", "index.ts"), "utf8");
     const extension = await readFile(join(root, "extensions", "index.ts"), "utf8");
