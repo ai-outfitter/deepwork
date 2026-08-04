@@ -35,9 +35,10 @@ describe("harness plugin packaging", () => {
     // Claude falls back to the git SHA without a version, so every commit would
     // read as a new release. release-please keeps this in step with package.json.
     expect(manifest.version).toBe(pkg.version);
-    // An inline mcpServers block is honoured under --plugin-dir but silently
-    // ignored on a marketplace install, which reports "MCP servers (0)".
-    expect(manifest.mcpServers).toBe("./mcp-servers.claude.json");
+    // Claude reads MCP config only from a plugin-root .mcp.json on a marketplace
+    // install. An inline block works under --plugin-dir and a custom path never
+    // does; both report "MCP servers (0)" once installed.
+    expect(manifest.mcpServers).toBeUndefined();
   });
 
   // Covers the Codex packaging counterpart to the PI-REQ-001.1 package layout.
@@ -55,7 +56,7 @@ describe("harness plugin packaging", () => {
 
   // Covers the PI-REQ-001.1 package layout surviving a copy-based plugin install.
   it("points Claude at the bundle inside the plugin root and never at node_modules", async () => {
-    const config = await readJson<McpConfig>("mcp-servers.claude.json");
+    const config = await readJson<McpConfig>(".mcp.json");
     const server = config.mcpServers.deepwork;
     expect(server).toBeDefined();
     expect(server.command).toBe("node");
@@ -82,12 +83,15 @@ describe("harness plugin packaging", () => {
     expect(JSON.stringify(config)).not.toContain("${");
     expect(server.command).not.toContain("/");
     expect(server.cwd).toBeUndefined();
-    expect(server.args ?? []).toContain("@ai-outfitter/deepwork");
+    expect(server.command).toBe("deepwork-mcp");
   });
 
-  // Covers PI-REQ-001.2 keeping the Pi-facing package free of MCP configuration.
-  it("does not ship a repo-root .mcp.json so Pi installs stay MCP-free", () => {
-    expect(existsSync(join(root, ".mcp.json"))).toBe(false);
+  // Covers PI-REQ-001.4: the Pi extension must not require MCP configuration.
+  it("keeps .mcp.json a Claude-only artifact the Pi extension never reads", async () => {
+    expect(existsSync(join(root, ".mcp.json"))).toBe(true);
+    for (const file of [join("src", "index.ts"), join("extensions", "index.ts")]) {
+      expect(await readFile(join(root, file), "utf8")).not.toContain(".mcp.json");
+    }
   });
 
   // Covers distribution of the PI-REQ-001.1 package to non-Pi harnesses.

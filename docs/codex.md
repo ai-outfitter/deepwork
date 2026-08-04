@@ -9,21 +9,24 @@ not go through MCP.
 ## Install
 
 ```bash
+npm install -g @ai-outfitter/deepwork
 codex plugin marketplace add ai-outfitter/deepwork
 codex plugin add deepwork@ai-outfitter
 ```
 
+The npm install is required, not optional: it puts `deepwork-mcp` on `PATH`,
+and a `PATH` command is the only launcher Codex can resolve (see below).
+
 Start a new Codex session afterwards. Bundled skills and tools become available
 only in sessions started after the install.
 
-The MCP server runs from the published npm package:
+The plugin launches the server as a bare command:
 
 ```json
-{ "command": "npx", "args": ["-y", "-p", "@ai-outfitter/deepwork", "deepwork-mcp"] }
+{ "command": "deepwork-mcp" }
 ```
 
-`npx` downloads and caches the package on first use, so the first session after
-an install needs network access.
+No path, and no `cwd` key. Both omissions are deliberate.
 
 ## Why the launcher is a `PATH` command
 

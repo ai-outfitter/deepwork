@@ -34,6 +34,7 @@ See [docs/claude-code.md](docs/claude-code.md) for setup options, the capability
 ## Use with Codex
 
 ```bash
+npm install -g @ai-outfitter/deepwork
 codex plugin marketplace add ai-outfitter/deepwork
 codex plugin add deepwork@ai-outfitter
 ```

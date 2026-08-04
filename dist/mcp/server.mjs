@@ -14221,10 +14221,11 @@ var require_dist2 = __commonJS({
 });
 
 // src/mcp/server.ts
+import { realpathSync } from "node:fs";
 import { createHash as createHash3 } from "node:crypto";
 import { resolve as resolve11 } from "node:path";
 import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
+import { pathToFileURL, fileURLToPath as fileURLToPath4 } from "node:url";
 
 // node_modules/zod/v4/core/core.js
 var _a;
@@ -25326,7 +25327,15 @@ async function main() {
   const server = createDeepWorkMcpServer();
   await server.connect(new StdioServerTransport());
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+function isDirectExecution(argv1, moduleUrl) {
+  if (!argv1) return false;
+  try {
+    return pathToFileURL(realpathSync(argv1)).href === pathToFileURL(realpathSync(fileURLToPath4(moduleUrl))).href;
+  } catch {
+    return moduleUrl === pathToFileURL(argv1).href;
+  }
+}
+if (isDirectExecution(process.argv[1], import.meta.url)) {
   main().catch((error2) => {
     console.error(error2);
     process.exit(1);
@@ -25334,6 +25343,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 }
 export {
   createDeepWorkMcpServer,
+  isDirectExecution,
   resolveProjectDir,
   resolveSessionId,
   toolCallError,
