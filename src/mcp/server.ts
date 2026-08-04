@@ -1,9 +1,10 @@
 // MCP stdio server exposing the native DeepWork bridge to MCP clients such as
 // Claude Code. Pi does not use this entry point; it loads src/index.ts natively.
+import { realpathSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
+import { pathToFileURL, fileURLToPath } from "node:url";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
@@ -239,9 +240,22 @@ async function main(): Promise<void> {
   await server.connect(new StdioServerTransport());
 }
 
+export function isDirectExecution(argv1: string | undefined, moduleUrl: string): boolean {
+  if (!argv1) return false;
+  // npm installs a bin as a symlink, so process.argv[1] is the link while
+  // import.meta.url is the resolved target. Comparing them raw makes the server
+  // exit silently when launched as `deepwork-mcp`, and the host then reports
+  // "connection closed: initialize response".
+  try {
+    return pathToFileURL(realpathSync(argv1)).href === pathToFileURL(realpathSync(fileURLToPath(moduleUrl))).href;
+  } catch {
+    return moduleUrl === pathToFileURL(argv1).href;
+  }
+}
+
 // Only start the stdio transport when executed directly, so tests can import
 // the server factory without binding stdin/stdout.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isDirectExecution(process.argv[1], import.meta.url)) {
   main().catch((error) => {
     console.error(error);
     process.exit(1);

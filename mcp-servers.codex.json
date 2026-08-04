@@ -1,8 +1,7 @@
 {
   "mcpServers": {
     "deepwork": {
-      "command": "npx",
-      "args": ["-y", "-p", "@ai-outfitter/deepwork", "deepwork-mcp"]
+      "command": "deepwork-mcp"
     }
   }
 }
