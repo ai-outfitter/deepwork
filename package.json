@@ -1,6 +1,6 @@
 {
   "name": "@ai-outfitter/deepwork",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Native DeepWork extension and skills for Pi CLI",
   "keywords": [
     "pi-package",

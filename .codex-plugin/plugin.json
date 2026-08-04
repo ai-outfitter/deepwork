@@ -1,6 +1,6 @@
 {
   "name": "deepwork",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Run DeepWork workflows, reviews, and DeepSchema checks from Codex.",
   "author": {
     "name": "AI Outfitter",
