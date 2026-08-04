@@ -14,7 +14,11 @@ This requirement file was copied and adapted from `deep-work/doc/specs/deepwork/
 
 1. The package MUST reside at `deepwork/`.
 2. The package MUST provide a Pi package manifest in `deepwork/package.json`.
-3. The package manifest `name` field MUST be `deepwork`.
+3. The package manifest `name` field MUST be `@ai-outfitter/deepwork`. The
+   unscoped name `deepwork` is taken on npm by an unrelated package, so it
+   cannot be published; the scoped name matches `@ai-outfitter/channels`. The
+   Pi resource identity is unaffected, because Pi resolves skills and prompts
+   by directory and file name rather than by package name.
 4. The package manifest MUST include `description`, `version`, `license`, and `repository` fields.
 5. The package manifest MUST declare Pi extension entry points using the `pi.extensions` field.
 6. The package manifest MUST declare Pi skill directories using the `pi.skills` field.

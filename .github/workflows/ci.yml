@@ -28,5 +28,18 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Build harness entry points
+        run: npm run build
+
+      - name: Verify the committed bundle is current
+        # dist/mcp is tracked because a plugin install copies the git tree.
+        # A stale bundle would ship behaviour that no longer matches src/.
+        run: |
+          if ! git diff --quiet -- dist/mcp; then
+            echo "dist/mcp is out of date. Run 'npm run build' and commit the result." >&2
+            git --no-pager diff --stat -- dist/mcp >&2
+            exit 1
+          fi
+
       - name: Test
         run: npm test

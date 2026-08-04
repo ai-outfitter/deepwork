@@ -1,0 +1,13 @@
+{
+  "name": "deepwork",
+  "version": "0.2.1",
+  "description": "Run DeepWork workflows, reviews, and DeepSchema checks from Codex.",
+  "author": { "name": "AI Outfitter", "url": "https://github.com/ai-outfitter/deepwork" },
+  "homepage": "https://github.com/ai-outfitter/deepwork",
+  "repository": "https://github.com/ai-outfitter/deepwork",
+  "license": "BSL-1.1",
+  "keywords": ["deepwork", "workflow", "reviews", "deepschema"],
+  "skills": "./skills/",
+  "mcpServers": "./mcp-servers.codex.json",
+  "hooks": "./hooks/hooks.json"
+}
