@@ -1,6 +1,7 @@
 // MCP stdio server exposing the native DeepWork bridge to MCP clients such as
 // Claude Code. Pi does not use this entry point; it loads src/index.ts natively.
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
+import { resolve } from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
@@ -166,6 +167,18 @@ export function resolveProjectDir(env: NodeJS.ProcessEnv = process.env, cwd: str
   return cwd;
 }
 
+export function resolveSessionId(projectDir: string, env: NodeJS.ProcessEnv = process.env): string {
+  // A per-process UUID would strand the workflow stack on every new host
+  // session, MCP reconnect, or `codex resume`, and leave the abandoned key in
+  // .deepwork/state/pi-workflows.json forever. Pi passes a real harness session
+  // ID; MCP hosts expose none, so fall back to an ID that is stable for the
+  // project. DEEPWORK_SESSION_ID lets a host supply its own.
+  const configured = env.DEEPWORK_SESSION_ID?.trim();
+  if (configured && !configured.includes("${")) return configured;
+  const digest = createHash("sha256").update(resolve(projectDir)).digest("hex").slice(0, 16);
+  return `mcp-${digest}`;
+}
+
 export function toolCallResult(value: JsonValue | string): { content: Array<{ type: "text"; text: string }>; isError?: boolean } {
   const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
   return { content: [{ type: "text", text }] };
@@ -181,7 +194,7 @@ export function toolCallError(error: unknown): { content: Array<{ type: "text"; 
 
 export function createDeepWorkMcpServer(input?: { projectDir?: string; sessionId?: string }): Server {
   const projectDir = input?.projectDir ?? resolveProjectDir();
-  const sessionId = input?.sessionId ?? `claude-${randomUUID()}`;
+  const sessionId = input?.sessionId ?? resolveSessionId(projectDir);
   const toolsByName = new Map(toolDefinitions.map((tool) => [tool.name, tool]));
 
   const server = new Server(

@@ -1,5 +1,5 @@
 {
-  "name": "deepwork",
+  "name": "@ai-outfitter/deepwork",
   "version": "0.2.2",
   "description": "Native DeepWork extension and skills for Pi CLI",
   "keywords": [
@@ -23,12 +23,14 @@
   },
   "type": "module",
   "scripts": {
-    "check": "npm run check:package && npm run typecheck && npm run test",
-    "check:package": "node -e \"const fs=require('fs'); const pkg=JSON.parse(fs.readFileSync('package.json','utf8')); if (pkg.name !== 'deepwork') throw new Error('package name must be deepwork'); const required=['extensions','skills','prompts']; for (const key of required) { if (!pkg.pi?.[key]?.length) throw new Error('pi.'+key+' is required'); for (const p of pkg.pi[key]) { if (!fs.existsSync(p)) throw new Error('missing '+key+' path: '+p); } } console.log('package manifest OK');\"",
+    "check": "npm run check:package && npm run typecheck && npm run build && npm run test",
+    "check:package": "node -e \"const fs=require('fs'); const pkg=JSON.parse(fs.readFileSync('package.json','utf8')); if (pkg.name !== '@ai-outfitter/deepwork') throw new Error('package name must be @ai-outfitter/deepwork'); const required=['extensions','skills','prompts']; for (const key of required) { if (!pkg.pi?.[key]?.length) throw new Error('pi.'+key+' is required'); for (const p of pkg.pi[key]) { if (!fs.existsSync(p)) throw new Error('missing '+key+' path: '+p); } } console.log('package manifest OK');\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:update-golden": "UPDATE_GOLDEN=1 vitest run test/get-workflows.golden.test.ts",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "build": "node scripts/build-mcp.mjs",
+    "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
     "@earendil-works/pi-ai": "*",
@@ -45,6 +47,7 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.0.0",
     "@vitest/coverage-v8": "^4.1.6",
+    "esbuild": "^0.25.12",
     "eslint": "^10.4.0",
     "globals": "^17.6.0",
     "tsx": "^4.23.0",
@@ -63,5 +66,27 @@
     "prompts": [
       "./prompts"
     ]
+  },
+  "bin": {
+    "deepwork-mcp": "./dist/mcp/server.mjs"
+  },
+  "files": [
+    "dist/",
+    "src/",
+    "extensions/",
+    "skills/",
+    "prompts/",
+    "commands/",
+    "hooks/",
+    "standard_jobs/",
+    "standard_schemas/",
+    "mcp-servers.json",
+    ".claude-plugin/",
+    ".codex-plugin/",
+    "docs/",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

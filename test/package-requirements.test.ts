@@ -27,7 +27,7 @@ describe("Pi package requirements", () => {
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
 
     expect(existsSync(join(root, "package.json"))).toBe(true);
-    expect(pkg.name).toBe("deepwork");
+    expect(pkg.name).toBe("@ai-outfitter/deepwork");
     expect(pkg.description).toEqual(expect.any(String));
     expect(pkg.version).toEqual(expect.any(String));
     expect(pkg.license).toEqual(expect.any(String));

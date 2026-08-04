@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: read
+  id-token: write # npm provenance (Sigstore-signed build attestation)
+
+jobs:
+  publish-npm:
+    name: Publish npm package
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          # npm trusted publishing (OIDC, no token) needs npm >= 11.5.1.
+          # Node 22.19.0 ships npm 10.9.3, which signs provenance and then PUTs
+          # anonymously — a 404 that looks like a missing package but is an auth
+          # failure. Node 24 ships a new enough npm.
+          node-version: '24'
+          registry-url: https://registry.npmjs.org/
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify npm supports trusted publishing
+        run: |
+          npm_version="$(npm --version)"
+          echo "npm $npm_version"
+          node -e '
+            const required = [11, 5, 1];
+            const actual = process.argv[1].split(".").map(Number);
+            const ok = actual[0] > required[0]
+              || (actual[0] === required[0] && (actual[1] > required[1]
+              || (actual[1] === required[1] && actual[2] >= required[2])));
+            if (!ok) throw new Error(`npm >= 11.5.1 required for trusted publishing, got ${process.argv[1]}`);
+          ' "$npm_version"
+
+      - name: Run checks
+        run: npm run check
+
+      - name: Publish package to npm
+        run: npm publish --access public --provenance

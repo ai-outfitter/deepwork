@@ -1,0 +1,15 @@
+{
+  "name": "ai-outfitter",
+  "owner": {
+    "name": "AI Outfitter",
+    "url": "https://github.com/ai-outfitter"
+  },
+  "plugins": [
+    {
+      "name": "deepwork",
+      "source": "./",
+      "version": "0.2.2",
+      "description": "DeepWork workflows, DeepWork Reviews, and DeepSchema."
+    }
+  ]
+}
