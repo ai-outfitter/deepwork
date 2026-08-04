@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/ai-outfitter/deepwork/compare/v0.2.2...v0.3.0) (2026-08-04)
+
+
+### Features
+
+* **packaging:** run DeepWork natively on Pi, Claude Code, and Codex ([#12](https://github.com/ai-outfitter/deepwork/issues/12)) ([833b0b4](https://github.com/ai-outfitter/deepwork/commit/833b0b4a108488c4d17f89004c7594f5ddc1dce0))
+
 ## [0.2.2](https://github.com/ai-outfitter/deepwork/compare/v0.2.1...v0.2.2) (2026-06-30)
 
 

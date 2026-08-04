@@ -1,6 +1,6 @@
 {
   "name": "deepwork",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "DeepWork workflows, DeepWork Reviews, and DeepSchema for Claude Code via the native TypeScript core.",
   "author": {
     "name": "AI Outfitter",
