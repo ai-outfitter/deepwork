@@ -1,7 +1,7 @@
 import AjvModule, { type ValidateFunction } from "ajv";
 import { existsSync, readFileSync } from "node:fs";
-import { copyFile, mkdir, readFile, readdir } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { copyFile, mkdir, readFile, readdir, realpath } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml, YAMLParseError } from "yaml";
 import type {
@@ -17,6 +17,7 @@ import type {
   WorkflowStep,
 } from "../types/workflows.js";
 import { sessionJobFolders, type SessionJobIdentity } from "./session-job-paths.js";
+import { compileOutputJsonSchema } from "./json-schema.js";
 
 const ENV_ADDITIONAL_JOBS_FOLDERS = "DEEPWORK_ADDITIONAL_JOBS_FOLDERS";
 const ENV_STANDARD_JOBS_DIR = "DEEPWORK_STANDARD_JOBS_DIR";
@@ -119,7 +120,9 @@ export async function parseJobDefinition(jobDir: string): Promise<JobDefinition>
   const job: JobDefinition = {
     name: String(raw.name),
     summary: String(raw.summary),
-    step_arguments: ((raw.step_arguments as unknown[]) ?? []).map((arg) => parseStepArgument(arg)),
+    step_arguments: await Promise.all(
+      ((raw.step_arguments as unknown[]) ?? []).map((arg) => parseStepArgument(arg, resolvedJobDir)),
+    ),
     workflows: Object.fromEntries(
       Object.entries((raw.workflows as Record<string, unknown>) ?? {}).map(([name, workflow]) => [
         name,
@@ -136,15 +139,73 @@ export async function parseJobDefinition(jobDir: string): Promise<JobDefinition>
   return job;
 }
 
-function parseStepArgument(value: unknown) {
+async function parseStepArgument(value: unknown, jobDir: string) {
   const raw = value as Record<string, unknown>;
+  const inlineSchema = raw.json_schema as Record<string, unknown> | undefined;
+  const schemaPath = raw.json_schema_path === undefined ? undefined : String(raw.json_schema_path);
+  const externalSchema = schemaPath === undefined ? undefined : await loadJobJsonSchema(jobDir, schemaPath);
+  const schema = inlineSchema ?? externalSchema;
+
+  if (schema) {
+    try {
+      compileOutputJsonSchema(schema);
+    } catch (error) {
+      const source = schemaPath ? `JSON Schema file '${schemaPath}'` : "inline JSON Schema";
+      throw new JobParseError(`Failed to compile ${source}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
   return {
     name: String(raw.name),
     description: String(raw.description),
     type: raw.type as "string" | "file_path",
     ...(raw.review ? { review: parseReviewBlock(raw.review) } : {}),
-    ...(raw.json_schema ? { json_schema: raw.json_schema as Record<string, unknown> } : {}),
+    ...(schema ? { json_schema: schema } : {}),
+    ...(schemaPath ? { json_schema_path: schemaPath } : {}),
   };
+}
+
+async function loadJobJsonSchema(jobDir: string, schemaPath: string): Promise<Record<string, unknown>> {
+  if (isAbsolute(schemaPath)) {
+    throw new JobParseError(`json_schema_path must be relative to the job directory: '${schemaPath}'`);
+  }
+
+  const resolvedSchemaPath = resolve(jobDir, schemaPath);
+  const pathFromJob = relative(jobDir, resolvedSchemaPath);
+  if (pathFromJob === ".." || pathFromJob.startsWith(`..${sep}`) || isAbsolute(pathFromJob)) {
+    throw new JobParseError(`json_schema_path must stay in the job directory: '${schemaPath}'`);
+  }
+
+  let realJobDir: string;
+  let realSchemaPath: string;
+  try {
+    [realJobDir, realSchemaPath] = await Promise.all([realpath(jobDir), realpath(resolvedSchemaPath)]);
+  } catch (error) {
+    throw new JobParseError(`Failed to read JSON Schema file '${schemaPath}': ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const realPathFromJob = relative(realJobDir, realSchemaPath);
+  if (realPathFromJob === ".." || realPathFromJob.startsWith(`..${sep}`) || isAbsolute(realPathFromJob)) {
+    throw new JobParseError(`json_schema_path must stay in the job directory: '${schemaPath}'`);
+  }
+
+  let source: string;
+  try {
+    source = await readFile(realSchemaPath, "utf8");
+  } catch (error) {
+    throw new JobParseError(`Failed to read JSON Schema file '${schemaPath}': ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  let schema: unknown;
+  try {
+    schema = JSON.parse(source);
+  } catch (error) {
+    throw new JobParseError(`Failed to parse JSON Schema file '${schemaPath}': ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
+    throw new JobParseError(`JSON Schema file '${schemaPath}' must contain a JSON object`);
+  }
+  return schema as Record<string, unknown>;
 }
 
 function parseWorkflow(name: string, value: unknown): Workflow {

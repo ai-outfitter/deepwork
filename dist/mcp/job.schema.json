@@ -51,6 +51,26 @@
         "type"
       ],
       "additionalProperties": false,
+      "allOf": [
+        {
+          "not": {
+            "required": ["json_schema", "json_schema_path"]
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              { "required": ["json_schema"] },
+              { "required": ["json_schema_path"] }
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": { "const": "file_path" }
+            }
+          }
+        }
+      ],
       "description": "A named piece of data that flows between workflow steps. Step arguments are the shared vocabulary — steps reference them by name in their inputs and outputs sections. The type determines how the data is passed: 'file_path' means the value is a path to a file on disk (validated for existence), while 'string' means the value is inline text.",
       "properties": {
         "name": {
@@ -75,6 +95,11 @@
         "json_schema": {
           "type": "object",
           "description": "Optional JSON Schema to validate the content of file_path outputs. When set, the framework parses the output file as JSON and validates it against this schema before running any reviews. Validation failures are returned immediately as errors. Only applies to file_path type arguments."
+        },
+        "json_schema_path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional path to a JSON Schema file. The path is relative to the job directory. The framework loads and compiles the schema during job discovery. This field cannot be used with json_schema."
         }
       }
     },

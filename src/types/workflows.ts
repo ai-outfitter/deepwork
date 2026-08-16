@@ -12,6 +12,7 @@ export type StepArgument = {
   type: "string" | "file_path";
   review?: ReviewBlock;
   json_schema?: Record<string, unknown>;
+  json_schema_path?: string;
 };
 
 export type StepInputRef = {

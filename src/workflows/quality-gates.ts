@@ -1,4 +1,3 @@
-import AjvModule, { type ValidateFunction } from "ajv";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -11,6 +10,7 @@ import { formatReviewTasksForPi, writeInstructionFiles, type WrittenReviewTask }
 import { findUnchangedMatchingFiles, matchFilesToRules } from "../reviews/matching.js";
 import type { ReviewTaskNative } from "../types/reviews.js";
 import type { JobDefinition, ReviewBlock, Workflow, WorkflowStep } from "../types/workflows.js";
+import { compileOutputJsonSchema } from "./json-schema.js";
 
 // Hung-reviewer retry policy constants.
 // A reviewer is "hung" when it completes with 0 tool uses — a signal of API overload
@@ -84,7 +84,7 @@ async function validateJsonSchemas(
         continue;
       }
 
-      const validate = compileSchema(arg.json_schema);
+      const validate = compileOutputJsonSchema(arg.json_schema);
       if (!validate(parsed)) {
         const message = validate.errors?.map((item) => `${item.instancePath || "/"} ${item.message}`).join("; ") || "unknown validation error";
         errors.push(`Output '${outputName}' file '${path}': JSON schema validation failed: ${message}`);
@@ -312,9 +312,4 @@ function sourceLocationFor(job: JobDefinition, projectRoot: string): string {
 function reviewId(ruleName: string, files: string[], inlineContent: string | undefined, sourceLocation: string): string {
   const hash = createHash("sha256").update(JSON.stringify({ ruleName, files, inlineContent, sourceLocation })).digest("hex").slice(0, 12);
   return `${ruleName}_${hash}`.replace(/[^a-zA-Z0-9_-]/g, "_");
-}
-
-function compileSchema(schema: Record<string, unknown>): ValidateFunction {
-  const AjvCtor = AjvModule as unknown as new (options: { allErrors: boolean; strict: boolean }) => { compile(schema: unknown): ValidateFunction };
-  return new AjvCtor({ allErrors: true, strict: false }).compile(schema);
 }
