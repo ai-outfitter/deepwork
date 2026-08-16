@@ -1,0 +1,74 @@
+name: classifier
+summary: "Classify supplied evidence and write a typed boolean or ranking result"
+
+step_arguments:
+  - name: classifier_request
+    description: "A request file that contains the question, candidates, evidence, and evidence identifiers"
+    type: file_path
+
+  - name: classifier_result
+    description: "The classifier_result.json file that contains the typed result and evidence identifiers"
+    type: file_path
+    json_schema_path: classifier_result.schema.json
+
+workflows:
+  boolean:
+    summary: "Answer a supplied yes-or-no question from the supplied evidence"
+    common_job_info_provided_to_all_steps_at_runtime: |
+      Use only the request file as evidence.
+      Do not put analysis or hidden reasoning in the result.
+      Evidence references must match identifiers in the request file.
+      Confidence is your estimated probability that the decision is correct.
+    steps:
+      - name: classify_boolean
+        instructions: |
+          Read the `classifier_request` file.
+          Answer the yes-or-no question in the file.
+          Write the result to `classifier_result.json` in the project root.
+
+          Set `schema_version` to `1`.
+          Set `kind` to `boolean`.
+          Set `decision` to your answer.
+          Set `confidence` to a number from 0 through 1.
+          Add only evidence identifiers from the request to `evidence_refs`.
+          Do not add other fields.
+
+          Return the path to `classifier_result.json` as `classifier_result`.
+        inputs:
+          classifier_request:
+            required: true
+        outputs:
+          classifier_result:
+            required: true
+
+  ranking:
+    summary: "Rank supplied candidates against the criterion in the request file"
+    common_job_info_provided_to_all_steps_at_runtime: |
+      Use only the request file as evidence.
+      Do not put analysis or hidden reasoning in the result.
+      Evidence references must match identifiers in the request file.
+      A score measures how well an item meets the ranking criterion.
+      Confidence is your estimated probability that the item score is correct.
+    steps:
+      - name: classify_ranking
+        instructions: |
+          Read the `classifier_request` file.
+          Rank the candidate identifiers from the file.
+          Write the result to `classifier_result.json` in the project root.
+
+          Set `schema_version` to `1`.
+          Set `kind` to `ranking`.
+          Include each selected candidate once in `items`.
+          Use unique candidate identifiers from the request file.
+          Set each `score` and `confidence` to a number from 0 through 1.
+          Sort the items by descending score.
+          Add only evidence identifiers from the request to each `evidence_refs` array.
+          Do not add other fields.
+
+          Return the path to `classifier_result.json` as `classifier_result`.
+        inputs:
+          classifier_request:
+            required: true
+        outputs:
+          classifier_result:
+            required: true
