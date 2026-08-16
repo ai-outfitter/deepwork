@@ -144,7 +144,7 @@ Implemented so far:
 - `tsconfig.json` TypeScript project config
 - `doc/specs/deepwork-pi/` native Pi requirements
 - `skills/` native Pi skill set
-- `standard_jobs/` bundled DeepWork standard jobs, including `deepwork_jobs/new_job`, `deepwork_jobs/learn`, `deepwork_jobs/repair`, `deepwork_jobs/shared_jobs`, `deepwork_reviews/*`, and `deepplan/create_deep_plan`
+- `standard_jobs/` contains bundled jobs. These jobs include `classifier/*`, `deepwork_jobs/*`, `deepwork_reviews/*`, and `deepplan/create_deep_plan`.
 - `docs/` native Pi review/bridge reference docs
 
 ## Requirements

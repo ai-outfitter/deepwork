@@ -61,8 +61,8 @@ That means these are ignored on Codex unless you declare them in the manifest:
 - `DEEPWORK_PROJECT_DIR`
 - `DEEPWORK_SESSION_ID`
 
-Without them you get the seven bundled `standard_jobs/` workflows and nothing
-else. To use your own job library, add an `env` block to the installed plugin's
+Without them you get only the bundled `standard_jobs/` workflows. To use your
+own job library, add an `env` block to the installed plugin's
 `mcp-servers.codex.json`:
 
 ```json

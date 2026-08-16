@@ -6,7 +6,9 @@ available, but you do NOT need to manually validate against it — DeepSchema qu
 gates validate `job.yml` files automatically when steps complete.
 
 Key schema rules:
-- `step_arguments` is an array of {name, description, type: "string"|"file_path"} with optional `review` and `json_schema`
+- `step_arguments` is an array of {name, description, type: "string"|"file_path"}.
+- A `file_path` argument can use `review` and one of `json_schema` or `json_schema_path`.
+- `json_schema_path` is relative to the directory that contains `job.yml`.
 - `workflows` is an object keyed by workflow name, each with {summary, steps[]}
 - Each step has {name, instructions (inline string), inputs, outputs, process_requirements}
 - Inputs/outputs reference step_arguments by name

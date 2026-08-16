@@ -1379,7 +1379,7 @@ workflows:
           7. `workflows` is an OBJECT keyed by workflow name (not an array)
           8. Each workflow has: `summary`, optional `common_job_info_provided_to_all_steps_at_runtime`, `steps[]`, optional `post_workflow_instructions`
           9. Each step has: `name`, `instructions` (inline string), `inputs` (object referencing step_arguments), `outputs` (object referencing step_arguments), optional `process_requirements`
-          10. `step_arguments` is an array of {name, description, type: "string"|"file_path"} with optional `review` {strategy, instructions} and optional `json_schema`
+          10. `step_arguments` is an array of {name, description, type: "string"|"file_path"}. A file argument can use optional `review` {strategy, instructions} and one of `json_schema` or `json_schema_path`.
           11. Old `reviews` with `run_each: step` and `quality_criteria` → convert to `process_requirements` on the step
           12. Old `reviews` with `run_each: <output>` where output type was `file` → convert to output-level `review` with `strategy: matches_together`
           13. Old `reviews` with `run_each: <output>` where output type was `files` → convert to output-level `review` with `strategy: individual`
