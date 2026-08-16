@@ -185,6 +185,12 @@ async function loadJobJsonSchema(jobDir: string, schemaPath: string): Promise<Re
   if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
     throw new JobParseError(`JSON Schema file '${schemaPath}' must contain a JSON object`);
   }
+
+  // The dialect selects the AJV build that compiles the schema. A file that omits or misdeclares
+  // `$schema` would silently compile as Draft 7, so require the declaration instead of guessing.
+  if (typeof (schema as Record<string, unknown>).$schema !== "string") {
+    throw new JobParseError(`JSON Schema file '${schemaPath}' must declare '$schema' as a string`);
+  }
   return schema as Record<string, unknown>;
 }
 

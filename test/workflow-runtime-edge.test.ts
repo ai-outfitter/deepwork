@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -173,6 +174,10 @@ describe("native workflow runtime edge cases", () => {
 
     expect(json(needsWork).status).toBe("needs_work");
     expect(json(needsWork).feedback).toContain("JSON schema validation failed");
+    // The argument carries a review block, so an absent instructions directory proves schema
+    // validation short-circuits before any review task is written.
+    expect(json(needsWork).feedback).not.toContain("Quality reviews are required");
+    expect(existsSync(join(project, ".deepwork", "tmp", "review_instructions"))).toBe(false);
   });
 
   // Covers PI-REQ-002.6.2 and PI-REQ-002.6.3 by allowing omitted optional outputs while still enforcing required outputs.

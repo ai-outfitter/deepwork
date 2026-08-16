@@ -19,6 +19,7 @@ workflows:
       Do not put analysis or hidden reasoning in the result.
       Evidence references must match identifiers in the request file.
       Confidence is your estimated probability that the decision is correct.
+      Do not set `quality_review_override_reason`. It skips result validation and review.
     steps:
       - name: classify_boolean
         instructions: |
@@ -49,6 +50,7 @@ workflows:
       Evidence references must match identifiers in the request file.
       A score measures how well an item meets the ranking criterion.
       Confidence is your estimated probability that the item score is correct.
+      Do not set `quality_review_override_reason`. It skips result validation and review.
     steps:
       - name: classify_ranking
         instructions: |

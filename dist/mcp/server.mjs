@@ -23838,6 +23838,9 @@ async function loadJobJsonSchema(jobDir, schemaPath4) {
   if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
     throw new JobParseError(`JSON Schema file '${schemaPath4}' must contain a JSON object`);
   }
+  if (typeof schema.$schema !== "string") {
+    throw new JobParseError(`JSON Schema file '${schemaPath4}' must declare '$schema' as a string`);
+  }
   return schema;
 }
 function escapesDir(dir, target) {

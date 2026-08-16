@@ -8,7 +8,11 @@ gates validate `job.yml` files automatically when steps complete.
 Key schema rules:
 - `step_arguments` is an array of {name, description, type: "string"|"file_path"}.
 - A `file_path` argument can use `review` and one of `json_schema` or `json_schema_path`.
-- `json_schema_path` is relative to the directory that contains `job.yml`.
+- `json_schema_path` is relative to the directory that contains `job.yml`, and the
+  schema file must declare `$schema` as a string.
+- `json_schema_path` needs a job directory on disk that holds the schema file next to
+  `job.yml`. A job registered with `deepwork_register_session_job` gets only a `job.yml`
+  file, so a session job must use an inline `json_schema`.
 - `workflows` is an object keyed by workflow name, each with {summary, steps[]}
 - Each step has {name, instructions (inline string), inputs, outputs, process_requirements}
 - Inputs/outputs reference step_arguments by name

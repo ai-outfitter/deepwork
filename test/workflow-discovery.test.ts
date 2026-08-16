@@ -211,9 +211,46 @@ describe("workflow parsing validations", () => {
   it("rejects an external schema that AJV cannot compile", async () => {
     const project = await makeProject();
     const jobDir = await writeProjectJob(project, "invalid_schema", externalSchemaJobYaml());
-    await writeFile(join(jobDir, "result.schema.json"), JSON.stringify({ type: "not-a-json-schema-type" }));
+    await writeFile(
+      join(jobDir, "result.schema.json"),
+      JSON.stringify({ $schema: "http://json-schema.org/draft-07/schema#", type: "not-a-json-schema-type" }),
+    );
 
     await expect(parseJobDefinition(jobDir)).rejects.toThrow("Failed to compile JSON Schema file");
+  });
+
+  // Covers PI-REQ-002.6.11 for external schema files that do not declare a dialect. The
+  // declaration selects the AJV build, so an absent or non-string value must not compile as Draft 7.
+  it.each([
+    { name: "a missing $schema declaration", schema: { type: "object" } },
+    { name: "a non-string $schema declaration", schema: { $schema: 2020, type: "object" } },
+    { name: "an object $schema declaration", schema: { $schema: { $ref: "2020-12" }, type: "object" } },
+  ])("rejects an external schema with $name", async ({ name, schema }) => {
+    const project = await makeProject();
+    const jobDir = await writeProjectJob(project, `no_dialect_${name.replace(/\W+/g, "_")}`, externalSchemaJobYaml());
+    await writeFile(join(jobDir, "result.schema.json"), JSON.stringify(schema));
+
+    await expect(parseJobDefinition(jobDir)).rejects.toThrow(
+      "JSON Schema file 'result.schema.json' must declare '$schema' as a string",
+    );
+  });
+
+  // Covers PI-REQ-002.6.12 by keeping inline schemas usable without a dialect declaration.
+  it("accepts an inline schema that omits the $schema declaration", async () => {
+    const project = await makeProject();
+    const jobDir = await writeProjectJob(
+      project,
+      "inline_no_dialect",
+      externalSchemaJobYaml().replace(
+        '    json_schema_path: "result.schema.json"\n',
+        "    json_schema:\n      type: object\n",
+      ),
+    );
+
+    const job = await parseJobDefinition(jobDir);
+
+    expect(job.step_arguments[0].json_schema).toEqual({ type: "object" });
+    expect(job.step_arguments[0].json_schema_path).toBeUndefined();
   });
 
   // Covers PI-REQ-002.6.9 for mutually exclusive schema fields.

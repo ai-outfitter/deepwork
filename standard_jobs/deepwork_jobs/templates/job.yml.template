@@ -21,6 +21,10 @@ step_arguments:
     #   type: object
     #   properties: ...
     # Or use a schema file in this job directory. Do not use both fields.
+    # The schema file must declare "$schema" as a string.
+    # json_schema_path needs a job directory on disk that holds the schema file next to
+    # job.yml. A job registered with deepwork_register_session_job gets only a job.yml
+    # file, so a session job must use the inline json_schema field.
     # json_schema_path: output.schema.json
 
 workflows:
