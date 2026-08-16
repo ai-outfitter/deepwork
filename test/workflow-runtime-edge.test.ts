@@ -133,7 +133,7 @@ describe("native workflow runtime edge cases", () => {
     expect(json(complete).status).toBe("workflow_complete");
   });
 
-  // Covers PI-REQ-002.5.8 and PI-REQ-002.5.10 by returning needs_work feedback for output JSON schema validation failures.
+  // Covers PI-REQ-002.6.13 and PI-REQ-002.6.14 for inline output schema failures before reviews.
   it("returns needs_work when file_path output JSON schema validation fails", async () => {
     const project = await makeProject();
     await writeJob(project, "schema_job", schemaValidatedOutputJobYaml());
@@ -148,7 +148,7 @@ describe("native workflow runtime edge cases", () => {
     expect(json(needsWork).feedback).toContain("Fix these issues and call finished_step again");
   });
 
-  // Covers PI-REQ-002.5.8 and PI-REQ-002.5.10 for external output schemas.
+  // Covers PI-REQ-002.6.13 and PI-REQ-002.6.14 for external output schema failures before reviews.
   it("validates a file output with a job-relative JSON schema before reviews", async () => {
     const project = await makeProject();
     await writeJob(project, "external_schema_job", externalSchemaValidatedOutputJobYaml());

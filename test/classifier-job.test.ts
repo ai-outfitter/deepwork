@@ -22,7 +22,7 @@ afterEach(async () => {
 });
 
 describe("packaged classifier job", () => {
-  // Covers PI-REQ-002.5.8 and PI-REQ-002.5.10 with a valid typed boolean output.
+  // Covers PI-REQ-002.6.12 and PI-REQ-002.6.13 with a valid typed boolean output.
   it("accepts a typed boolean result", async () => {
     const { project, options } = await startClassifier("boolean", "boolean-pass");
     await writeResult(project, {
@@ -38,7 +38,7 @@ describe("packaged classifier job", () => {
     expect(asObject(result).status).toBe("workflow_complete");
   });
 
-  // Covers PI-REQ-002.5.8 and PI-REQ-002.5.10 with a valid typed ranking output.
+  // Covers PI-REQ-002.6.12 and PI-REQ-002.6.13 with a valid typed ranking output.
   it("accepts a typed ranking result", async () => {
     const { project, options, started } = await startClassifier("ranking", "ranking-pass");
     await writeResult(project, {
@@ -59,7 +59,7 @@ describe("packaged classifier job", () => {
     expect(beginStep.common_job_info).toContain("Do not put analysis or hidden reasoning in the result");
   });
 
-  // Covers PI-REQ-002.5.8 and PI-REQ-002.5.10 with invalid typed classifier outputs.
+  // Covers PI-REQ-002.6.13 and PI-REQ-002.6.14 with invalid typed classifier outputs.
   it.each([
     {
       name: "unknown result properties",

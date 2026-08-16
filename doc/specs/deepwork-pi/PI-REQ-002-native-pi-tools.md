@@ -89,6 +89,13 @@ This requirement file was copied and adapted from `deep-work/doc/specs/deepwork/
 5. Each submitted file path MUST exist relative to the project root unless the underlying job explicitly allows a different path semantics.
 6. For outputs with type `string`, the value MUST be a string.
 7. Type mismatches and missing files MUST produce structured tool errors.
+8. A `file_path` step argument MAY define one output schema with `json_schema` or `json_schema_path`.
+9. Job discovery MUST reject a step argument that defines both schema fields or defines either field for a non-file argument.
+10. A `json_schema_path` value MUST be relative to the job directory and stay in that directory after traversal and symbolic-link resolution.
+11. During job discovery, the system MUST read each referenced schema file, parse it as a JSON object, and compile it.
+12. Output schema compilation MUST support Draft 2020-12 and preserve Draft 7 inline schema support.
+13. When quality gate evaluation runs, the system MUST parse and validate each schema-bound output before it starts output reviews.
+14. A schema validation failure MUST return `status: needs_work` with validation feedback before the system starts output reviews.
 
 ### PI-REQ-002.7: `deepwork_abort_workflow` Tool
 

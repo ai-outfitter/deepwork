@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -121,7 +121,7 @@ describe("workflow discovery", () => {
 });
 
 describe("workflow parsing validations", () => {
-  // Covers PI-REQ-001.13.1 and PI-REQ-002.2.8 for preserving DeepWork parser defaults and optional fields.
+  // Covers PI-REQ-001.13.1, PI-REQ-002.2.8, PI-REQ-002.6.8, and PI-REQ-002.6.12 for parser defaults and inline Draft 7 schemas.
   it("parses defaults and optional fields used by runtime workflow steps", async () => {
     const project = await makeProject();
     const jobDir = await writeProjectJob(project, "rich", richJobYaml());
@@ -140,7 +140,7 @@ describe("workflow parsing validations", () => {
     });
   });
 
-  // Covers PI-REQ-002.12.2 and PI-REQ-002.12.3 for external schema discovery.
+  // Covers PI-REQ-002.6.8, PI-REQ-002.6.11, and PI-REQ-002.6.12 for external Draft 2020-12 schema discovery.
   it("loads and compiles a job-relative draft 2020-12 output schema", async () => {
     const project = await makeProject();
     const jobDir = await writeProjectJob(project, "external_schema", externalSchemaJobYaml());
@@ -163,7 +163,7 @@ describe("workflow parsing validations", () => {
     });
   });
 
-  // Covers PI-REQ-002.12.2 and PI-REQ-002.12.3 for unsafe and missing schema paths.
+  // Covers PI-REQ-002.6.10 and PI-REQ-002.6.11 for unsafe and missing schema paths.
   it.each([
     {
       name: "absolute schema paths",
@@ -187,7 +187,18 @@ describe("workflow parsing validations", () => {
     await expect(parseJobDefinition(jobDir)).rejects.toThrow(message);
   });
 
-  // Covers PI-REQ-002.12.2 and PI-REQ-002.12.3 for invalid external schema JSON.
+  // Covers PI-REQ-002.6.10 for schema paths that escape through a symbolic link.
+  it("rejects a schema path that escapes the job directory through a symbolic link", async () => {
+    const project = await makeProject();
+    const jobDir = await writeProjectJob(project, "schema_symlink", externalSchemaJobYaml("linked.schema.json"));
+    const outsideSchema = join(project, "outside.schema.json");
+    await writeFile(outsideSchema, JSON.stringify({ type: "object" }));
+    await symlink(outsideSchema, join(jobDir, "linked.schema.json"));
+
+    await expect(parseJobDefinition(jobDir)).rejects.toThrow("json_schema_path must stay in the job directory");
+  });
+
+  // Covers PI-REQ-002.6.11 for invalid external schema JSON.
   it("rejects invalid external schema JSON during discovery", async () => {
     const project = await makeProject();
     const jobDir = await writeProjectJob(project, "invalid_schema_json", externalSchemaJobYaml());
@@ -196,7 +207,7 @@ describe("workflow parsing validations", () => {
     await expect(parseJobDefinition(jobDir)).rejects.toThrow("Failed to parse JSON Schema file");
   });
 
-  // Covers PI-REQ-002.12.2 and PI-REQ-002.12.3 for schemas that AJV cannot compile.
+  // Covers PI-REQ-002.6.11 for schemas that AJV cannot compile.
   it("rejects an external schema that AJV cannot compile", async () => {
     const project = await makeProject();
     const jobDir = await writeProjectJob(project, "invalid_schema", externalSchemaJobYaml());
@@ -205,7 +216,7 @@ describe("workflow parsing validations", () => {
     await expect(parseJobDefinition(jobDir)).rejects.toThrow("Failed to compile JSON Schema file");
   });
 
-  // Covers PI-REQ-002.12.2 and PI-REQ-002.12.3 for mutually exclusive schema fields.
+  // Covers PI-REQ-002.6.9 for mutually exclusive schema fields.
   it("rejects simultaneous inline and file schemas", async () => {
     const project = await makeProject();
     const jobDir = await writeProjectJob(
@@ -213,6 +224,15 @@ describe("workflow parsing validations", () => {
       "two_schemas",
       externalSchemaJobYaml("result.schema.json", "    json_schema:\n      type: object\n"),
     );
+
+    await expect(parseJobDefinition(jobDir)).rejects.toThrow("Job definition validation failed");
+  });
+
+  // Covers PI-REQ-002.6.9 for schemas on non-file arguments.
+  it("rejects an output schema on a string argument", async () => {
+    const project = await makeProject();
+    const yaml = externalSchemaJobYaml().replace("type: file_path", "type: string");
+    const jobDir = await writeProjectJob(project, "string_schema", yaml);
 
     await expect(parseJobDefinition(jobDir)).rejects.toThrow("Job definition validation failed");
   });
