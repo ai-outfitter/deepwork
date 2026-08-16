@@ -45,10 +45,15 @@ describe("workflow discovery", () => {
     const result = await getWorkflowsNative(project);
 
     const jobNames = result.jobs.map((job) => job.name);
+    expect(jobNames).toContain("classifier");
     expect(jobNames).toContain("deepwork_jobs");
     expect(jobNames).toContain("deepwork_reviews");
     expect(jobNames).toContain("deepplan");
     expect(result.jobs.find((job) => job.name === "deepwork_jobs")?.workflows.map((workflow) => workflow.name)).toContain("new_job");
+    expect(result.jobs.find((job) => job.name === "classifier")?.workflows.map((workflow) => workflow.name)).toEqual([
+      "boolean",
+      "ranking",
+    ]);
     expect(result.errors).toEqual([]);
   });
 
@@ -129,7 +134,87 @@ describe("workflow parsing validations", () => {
     expect(job.workflows.full.steps[0].inputs.seed.required).toBe(true);
     expect(job.workflows.full.steps[0].outputs.report.required).toBe(false);
     expect(job.step_arguments[1].review?.strategy).toBe("individual");
-    expect(job.step_arguments[1].json_schema).toEqual({ type: "object" });
+    expect(job.step_arguments[1].json_schema).toEqual({
+      $schema: "http://json-schema.org/draft-07/schema#",
+      type: "object",
+    });
+  });
+
+  // Covers PI-REQ-002.12.2 and PI-REQ-002.12.3 for external schema discovery.
+  it("loads and compiles a job-relative draft 2020-12 output schema", async () => {
+    const project = await makeProject();
+    const jobDir = await writeProjectJob(project, "external_schema", externalSchemaJobYaml());
+    await writeFile(
+      join(jobDir, "result.schema.json"),
+      JSON.stringify({
+        $schema: "https://json-schema.org/draft/2020-12/schema",
+        type: "object",
+        required: ["valid"],
+        properties: { valid: { const: true } },
+      }),
+    );
+
+    const job = await parseJobDefinition(jobDir);
+
+    expect(job.step_arguments[0].json_schema_path).toBe("result.schema.json");
+    expect(job.step_arguments[0].json_schema).toMatchObject({
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      type: "object",
+    });
+  });
+
+  // Covers PI-REQ-002.12.2 and PI-REQ-002.12.3 for unsafe and missing schema paths.
+  it.each([
+    {
+      name: "absolute schema paths",
+      schemaPath: "/tmp/result.schema.json",
+      message: "json_schema_path must be relative to the job directory",
+    },
+    {
+      name: "schema paths that escape the job directory",
+      schemaPath: "../result.schema.json",
+      message: "json_schema_path must stay in the job directory",
+    },
+    {
+      name: "missing schema files",
+      schemaPath: "missing.schema.json",
+      message: "Failed to read JSON Schema file",
+    },
+  ])("rejects $name", async ({ schemaPath, message }) => {
+    const project = await makeProject();
+    const jobDir = await writeProjectJob(project, "invalid_schema_path", externalSchemaJobYaml(schemaPath));
+
+    await expect(parseJobDefinition(jobDir)).rejects.toThrow(message);
+  });
+
+  // Covers PI-REQ-002.12.2 and PI-REQ-002.12.3 for invalid external schema JSON.
+  it("rejects invalid external schema JSON during discovery", async () => {
+    const project = await makeProject();
+    const jobDir = await writeProjectJob(project, "invalid_schema_json", externalSchemaJobYaml());
+    await writeFile(join(jobDir, "result.schema.json"), "not JSON");
+
+    await expect(parseJobDefinition(jobDir)).rejects.toThrow("Failed to parse JSON Schema file");
+  });
+
+  // Covers PI-REQ-002.12.2 and PI-REQ-002.12.3 for schemas that AJV cannot compile.
+  it("rejects an external schema that AJV cannot compile", async () => {
+    const project = await makeProject();
+    const jobDir = await writeProjectJob(project, "invalid_schema", externalSchemaJobYaml());
+    await writeFile(join(jobDir, "result.schema.json"), JSON.stringify({ type: "not-a-json-schema-type" }));
+
+    await expect(parseJobDefinition(jobDir)).rejects.toThrow("Failed to compile JSON Schema file");
+  });
+
+  // Covers PI-REQ-002.12.2 and PI-REQ-002.12.3 for mutually exclusive schema fields.
+  it("rejects simultaneous inline and file schemas", async () => {
+    const project = await makeProject();
+    const jobDir = await writeProjectJob(
+      project,
+      "two_schemas",
+      externalSchemaJobYaml("result.schema.json", "    json_schema:\n      type: object\n"),
+    );
+
+    await expect(parseJobDefinition(jobDir)).rejects.toThrow("Job definition validation failed");
   });
 
   // Covers PI-REQ-002.12.2 and PI-REQ-002.12.3 for schema and semantic parse failures.
@@ -265,6 +350,7 @@ step_arguments:
     description: Report output
     type: file_path
     json_schema:
+      $schema: http://json-schema.org/draft-07/schema#
       type: object
     review:
       strategy: individual
@@ -292,6 +378,25 @@ workflows:
               instructions: Check together
         process_requirements:
           testing: Work summary MUST mention tests.
+`;
+}
+
+function externalSchemaJobYaml(schemaPath = "result.schema.json", extraArgumentFields = ""): string {
+  return `name: external_schema_job
+summary: External schema job
+step_arguments:
+  - name: result
+    description: Structured result
+    type: file_path
+    json_schema_path: ${JSON.stringify(schemaPath)}
+${extraArgumentFields}workflows:
+  full:
+    summary: Full workflow
+    steps:
+      - name: create_result
+        instructions: Create the result.
+        outputs:
+          result: {}
 `;
 }
 

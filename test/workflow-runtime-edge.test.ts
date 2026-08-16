@@ -148,6 +148,30 @@ describe("native workflow runtime edge cases", () => {
     expect(json(needsWork).feedback).toContain("Fix these issues and call finished_step again");
   });
 
+  // Covers PI-REQ-002.5.8 and PI-REQ-002.5.10 for external output schemas.
+  it("validates a file output with a job-relative JSON schema before reviews", async () => {
+    const project = await makeProject();
+    await writeJob(project, "external_schema_job", externalSchemaValidatedOutputJobYaml());
+    const jobDir = join(project, ".deepwork", "jobs", "external_schema_job");
+    await writeFile(
+      join(jobDir, "artifact.schema.json"),
+      JSON.stringify({
+        $schema: "https://json-schema.org/draft/2020-12/schema",
+        type: "object",
+        required: ["valid"],
+        properties: { valid: { const: true } },
+      }),
+    );
+    await writeFile(join(project, "artifact.json"), JSON.stringify({ valid: false }));
+    const options = optionsFor(project, "external-schema-quality-session");
+
+    await startWorkflow({ goal: "schema", job_name: "external_schema_job", workflow_name: "full" }, options);
+    const needsWork = await finishedStep({ outputs: { artifact: "artifact.json" }, work_summary: "wrote artifact" }, options);
+
+    expect(json(needsWork).status).toBe("needs_work");
+    expect(json(needsWork).feedback).toContain("JSON schema validation failed");
+  });
+
   // Covers PI-REQ-002.6.2 and PI-REQ-002.6.3 by allowing omitted optional outputs while still enforcing required outputs.
   it("allows optional outputs to be omitted and rejects missing required outputs", async () => {
     const project = await makeProject();
@@ -365,6 +389,28 @@ step_arguments:
       properties:
         valid:
           const: true
+workflows:
+  full:
+    summary: Full workflow
+    steps:
+      - name: only_step
+        instructions: Produce an artifact.
+        outputs:
+          artifact: {}
+`;
+}
+
+function externalSchemaValidatedOutputJobYaml(): string {
+  return `name: external_schema_job
+summary: External schema validated output job
+step_arguments:
+  - name: artifact
+    description: Artifact path
+    type: file_path
+    json_schema_path: artifact.schema.json
+    review:
+      strategy: individual
+      instructions: Review the valid artifact.
 workflows:
   full:
     summary: Full workflow
