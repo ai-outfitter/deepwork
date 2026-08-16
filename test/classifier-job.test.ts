@@ -92,8 +92,8 @@ describe("packaged classifier job", () => {
         evidence_refs: ["evidence-1", "evidence-1"],
       },
     },
-  ])("rejects $name before review", async ({ result }) => {
-    const { project, options } = await startClassifier("boolean", `boolean-fail-${result.confidence}`);
+  ])("rejects $name before review", async ({ name, result }) => {
+    const { project, options } = await startClassifier("boolean", `boolean-fail-${name.replace(/\W+/g, "-")}`);
     await writeResult(project, result);
 
     const response = await finishedStep({ outputs: { classifier_result: "classifier_result.json" } }, options);

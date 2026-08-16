@@ -151,8 +151,11 @@ describe("native workflow runtime edge cases", () => {
   // Covers PI-REQ-002.6.13 and PI-REQ-002.6.14 for external output schema failures before reviews.
   it("validates a file output with a job-relative JSON schema before reviews", async () => {
     const project = await makeProject();
-    await writeJob(project, "external_schema_job", externalSchemaValidatedOutputJobYaml());
-    const jobDir = join(project, ".deepwork", "jobs", "external_schema_job");
+    const jobDir = await writeJob(
+      project,
+      "external_schema_job",
+      schemaValidatedOutputJobYaml("external_schema_job", EXTERNAL_SCHEMA_FIELDS),
+    );
     await writeFile(
       join(jobDir, "artifact.schema.json"),
       JSON.stringify({
@@ -265,10 +268,11 @@ async function makeTempDir(label: string): Promise<string> {
   return dir;
 }
 
-async function writeJob(project: string, name: string, yaml: string): Promise<void> {
+async function writeJob(project: string, name: string, yaml: string): Promise<string> {
   const dir = join(project, ".deepwork", "jobs", name);
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, "job.yml"), yaml);
+  return dir;
 }
 
 function optionsFor(cwd: string, sessionId: string): BridgeOptions {
@@ -375,21 +379,14 @@ workflows:
 `;
 }
 
-function schemaValidatedOutputJobYaml(): string {
-  return `name: schema_job
+function schemaValidatedOutputJobYaml(jobName = "schema_job", schemaFields = INLINE_SCHEMA_FIELDS): string {
+  return `name: ${jobName}
 summary: Schema validated output job
 step_arguments:
   - name: artifact
     description: Artifact path
     type: file_path
-    json_schema:
-      type: object
-      required:
-        - valid
-      properties:
-        valid:
-          const: true
-workflows:
+${schemaFields}workflows:
   full:
     summary: Full workflow
     steps:
@@ -400,27 +397,21 @@ workflows:
 `;
 }
 
-function externalSchemaValidatedOutputJobYaml(): string {
-  return `name: external_schema_job
-summary: External schema validated output job
-step_arguments:
-  - name: artifact
-    description: Artifact path
-    type: file_path
-    json_schema_path: artifact.schema.json
+const INLINE_SCHEMA_FIELDS = `    json_schema:
+      type: object
+      required:
+        - valid
+      properties:
+        valid:
+          const: true
+`;
+
+// The review block proves schema validation runs before reviews, not instead of them.
+const EXTERNAL_SCHEMA_FIELDS = `    json_schema_path: artifact.schema.json
     review:
       strategy: individual
       instructions: Review the valid artifact.
-workflows:
-  full:
-    summary: Full workflow
-    steps:
-      - name: only_step
-        instructions: Produce an artifact.
-        outputs:
-          artifact: {}
 `;
-}
 
 function emptyWorkflowJobYaml(): string {
   return `name: empty_job

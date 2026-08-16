@@ -23655,7 +23655,6 @@ import { mkdir as mkdir7, writeFile as writeFile6 } from "node:fs/promises";
 import { join as join14 } from "node:path";
 
 // src/workflows/discovery.ts
-var import_ajv3 = __toESM(require_ajv(), 1);
 var import_yaml = __toESM(require_dist2(), 1);
 import { existsSync, readFileSync } from "node:fs";
 import { copyFile, mkdir, readFile, readdir, realpath } from "node:fs/promises";
@@ -23683,11 +23682,17 @@ function safeSessionId(sessionId) {
 // src/workflows/json-schema.ts
 var import_ajv2 = __toESM(require_ajv(), 1);
 var import__ = __toESM(require__(), 1);
+var compiledSchemas = /* @__PURE__ */ new Map();
 function compileOutputJsonSchema(schema) {
+  const key = JSON.stringify(schema);
+  const cached2 = compiledSchemas.get(key);
+  if (cached2) return cached2;
   const schemaDeclaration = typeof schema.$schema === "string" ? schema.$schema : "";
   const module = schemaDeclaration.includes("2020-12") ? import__.default : import_ajv2.default;
   const AjvCtor = module;
-  return new AjvCtor({ allErrors: true, strict: false }).compile(schema);
+  const validate = new AjvCtor({ allErrors: true, strict: false }).compile(schema);
+  compiledSchemas.set(key, validate);
+  return validate;
 }
 
 // src/workflows/discovery.ts
@@ -23801,12 +23806,8 @@ async function parseStepArgument(value, jobDir) {
   const externalSchema = schemaPath4 === void 0 ? void 0 : await loadJobJsonSchema(jobDir, schemaPath4);
   const schema = inlineSchema ?? externalSchema;
   if (schema) {
-    try {
-      compileOutputJsonSchema(schema);
-    } catch (error2) {
-      const source = schemaPath4 ? `JSON Schema file '${schemaPath4}'` : "inline JSON Schema";
-      throw new JobParseError(`Failed to compile ${source}: ${error2 instanceof Error ? error2.message : String(error2)}`);
-    }
+    const source = schemaPath4 ? `JSON Schema file '${schemaPath4}'` : "inline JSON Schema";
+    await inJobParse(`Failed to compile ${source}`, async () => compileOutputJsonSchema(schema));
   }
   return {
     name: String(raw.name),
@@ -23822,37 +23823,33 @@ async function loadJobJsonSchema(jobDir, schemaPath4) {
     throw new JobParseError(`json_schema_path must be relative to the job directory: '${schemaPath4}'`);
   }
   const resolvedSchemaPath = resolve(jobDir, schemaPath4);
-  const pathFromJob = relative(jobDir, resolvedSchemaPath);
-  if (pathFromJob === ".." || pathFromJob.startsWith(`..${sep}`) || isAbsolute(pathFromJob)) {
+  if (escapesDir(jobDir, resolvedSchemaPath)) {
     throw new JobParseError(`json_schema_path must stay in the job directory: '${schemaPath4}'`);
   }
-  let realJobDir;
-  let realSchemaPath;
-  try {
-    [realJobDir, realSchemaPath] = await Promise.all([realpath(jobDir), realpath(resolvedSchemaPath)]);
-  } catch (error2) {
-    throw new JobParseError(`Failed to read JSON Schema file '${schemaPath4}': ${error2 instanceof Error ? error2.message : String(error2)}`);
-  }
-  const realPathFromJob = relative(realJobDir, realSchemaPath);
-  if (realPathFromJob === ".." || realPathFromJob.startsWith(`..${sep}`) || isAbsolute(realPathFromJob)) {
+  const [realJobDir, realSchemaPath] = await inJobParse(
+    `Failed to read JSON Schema file '${schemaPath4}'`,
+    () => Promise.all([realpath(jobDir), realpath(resolvedSchemaPath)])
+  );
+  if (escapesDir(realJobDir, realSchemaPath)) {
     throw new JobParseError(`json_schema_path must stay in the job directory: '${schemaPath4}'`);
   }
-  let source;
-  try {
-    source = await readFile(realSchemaPath, "utf8");
-  } catch (error2) {
-    throw new JobParseError(`Failed to read JSON Schema file '${schemaPath4}': ${error2 instanceof Error ? error2.message : String(error2)}`);
-  }
-  let schema;
-  try {
-    schema = JSON.parse(source);
-  } catch (error2) {
-    throw new JobParseError(`Failed to parse JSON Schema file '${schemaPath4}': ${error2 instanceof Error ? error2.message : String(error2)}`);
-  }
+  const source = await inJobParse(`Failed to read JSON Schema file '${schemaPath4}'`, () => readFile(realSchemaPath, "utf8"));
+  const schema = await inJobParse(`Failed to parse JSON Schema file '${schemaPath4}'`, async () => JSON.parse(source));
   if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
     throw new JobParseError(`JSON Schema file '${schemaPath4}' must contain a JSON object`);
   }
   return schema;
+}
+function escapesDir(dir, target) {
+  const pathFromDir = relative(dir, target);
+  return pathFromDir === ".." || pathFromDir.startsWith(`..${sep}`) || isAbsolute(pathFromDir);
+}
+async function inJobParse(label, run) {
+  try {
+    return await run();
+  } catch (error2) {
+    throw new JobParseError(`${label}: ${error2 instanceof Error ? error2.message : String(error2)}`);
+  }
 }
 function parseWorkflow(name, value) {
   const raw = value;
@@ -23908,10 +23905,7 @@ function parseReviewBlock(value) {
 }
 function validateJobData(jobData) {
   if (!compiledSchema) {
-    const schema = JSON.parse(readFileSyncUtf8(schemaPath));
-    const AjvCtor = import_ajv3.default;
-    const ajv = new AjvCtor({ allErrors: true, strict: false });
-    compiledSchema = ajv.compile(schema);
+    compiledSchema = compileOutputJsonSchema(JSON.parse(readFileSyncUtf8(schemaPath)));
   }
   const validate = compiledSchema;
   if (!validate(jobData)) {
@@ -24016,7 +24010,7 @@ function readFileSyncUtf8(path) {
 import { relative as relative6, resolve as resolve7, join as join8 } from "node:path";
 
 // src/reviews/config.ts
-var import_ajv4 = __toESM(require_ajv(), 1);
+var import_ajv3 = __toESM(require_ajv(), 1);
 var import_yaml2 = __toESM(require_dist2(), 1);
 import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
 import { readFile as readFile2, readdir as readdir2 } from "node:fs/promises";
@@ -24138,7 +24132,7 @@ async function walkForDeepreview(root) {
 function validateDeepreviewData(data, filepath) {
   if (!compiledSchema2) {
     const schema = JSON.parse(readFileSync2(schemaPath2, "utf8"));
-    const AjvCtor = import_ajv4.default;
+    const AjvCtor = import_ajv3.default;
     compiledSchema2 = new AjvCtor({ allErrors: true, strict: false }).compile(schema);
   }
   const validate = compiledSchema2;
@@ -24166,7 +24160,7 @@ import { existsSync as existsSync4 } from "node:fs";
 import { dirname as dirname4, join as join5, relative as relative3, resolve as resolve4 } from "node:path";
 
 // src/deepschema/discovery.ts
-var import_ajv5 = __toESM(require_ajv(), 1);
+var import_ajv4 = __toESM(require_ajv(), 1);
 var import_yaml3 = __toESM(require_dist2(), 1);
 import { existsSync as existsSync3, readFileSync as readFileSync3 } from "node:fs";
 import { readFile as readFile3, readdir as readdir3 } from "node:fs/promises";
@@ -24329,7 +24323,7 @@ function emptySchema(name, schemaType, filepath) {
 function validateDeepSchemaData(data, filepath) {
   if (!compiledSchema3) {
     const schema = JSON.parse(readFileSync3(schemaPath3, "utf8"));
-    const AjvCtor = import_ajv5.default;
+    const AjvCtor = import_ajv4.default;
     compiledSchema3 = new AjvCtor({ allErrors: true, strict: false }).compile(schema);
   }
   const validate = compiledSchema3;
