@@ -7,7 +7,8 @@ gates validate `job.yml` files automatically when steps complete.
 
 Key schema rules:
 - `step_arguments` is an array of {name, description, type: "string"|"file_path"}.
-- A `file_path` argument can use `review` and one of `json_schema` or `json_schema_path`.
+- Any argument can use `review`. A `file_path` argument can also use one of
+  `json_schema` or `json_schema_path`.
 - `json_schema_path` is relative to the directory that contains `job.yml`, and the
   schema file must declare `$schema` as a string.
 - `json_schema_path` needs a job directory on disk that holds the schema file next to

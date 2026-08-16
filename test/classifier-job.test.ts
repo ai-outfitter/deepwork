@@ -64,6 +64,20 @@ describe("packaged classifier job", () => {
     expect(beginStep.common_job_info).toContain("It skips result validation and review");
   });
 
+  // Covers PI-REQ-002.6.13 and PI-REQ-002.6.14 by requiring JSON syntax for a JSON result file.
+  it("rejects YAML-only syntax in classifier_result.json", async () => {
+    const { project, options } = await startClassifier("boolean", "boolean-yaml-in-json");
+    await writeFile(
+      join(project, "classifier_result.json"),
+      "schema_version: 1\nkind: boolean\ndecision: true\nconfidence: 0.8\nevidence_refs: []\n",
+    );
+
+    const response = await finishedStep({ outputs: { classifier_result: "classifier_result.json" } }, options);
+
+    expect(asObject(response).status).toBe("needs_work");
+    expect(asObject(response).feedback).toContain("failed to parse");
+  });
+
   // Pins current behavior for PI-REQ-002.6.13: the ranking instructions ask for unique ids and
   // descending scores, but neither rule is validated, so a violating result still completes.
   it("accepts a ranking result with duplicate ids and ascending scores", async () => {

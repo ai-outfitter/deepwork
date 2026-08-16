@@ -78,7 +78,8 @@ async function validateJsonSchemas(
 
       let parsed: unknown;
       try {
-        parsed = parseYaml(await readFile(fullPath, "utf8"));
+        const source = await readFile(fullPath, "utf8");
+        parsed = path.toLowerCase().endsWith(".json") ? JSON.parse(source) : parseYaml(source);
       } catch (error) {
         errors.push(`Output '${outputName}' file '${path}': failed to parse: ${error instanceof Error ? error.message : String(error)}`);
         continue;

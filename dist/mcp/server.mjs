@@ -25204,7 +25204,8 @@ async function validateJsonSchemas(outputs, step, job, projectRoot) {
       if (!existsSync7(fullPath)) continue;
       let parsed;
       try {
-        parsed = (0, import_yaml5.parse)(await readFile6(fullPath, "utf8"));
+        const source = await readFile6(fullPath, "utf8");
+        parsed = path.toLowerCase().endsWith(".json") ? JSON.parse(source) : (0, import_yaml5.parse)(source);
       } catch (error2) {
         errors.push(`Output '${outputName}' file '${path}': failed to parse: ${error2 instanceof Error ? error2.message : String(error2)}`);
         continue;
