@@ -79,6 +79,11 @@ DeepWork does not validate them. A ranking result with duplicate identifiers or
 unsorted scores still passes the schema gate. Check these two rules yourself if
 your caller depends on them.
 
+The schema gate validates only `classifier_result.json`. It does not compare the
+result with `classifier_request`. It does not check that an item identifier is a
+requested candidate. It also does not check that an evidence reference occurs
+in the request. The caller must check these cross-file rules.
+
 The result contains no analysis or hidden reasoning. Each evidence reference
 must identify evidence in the request file.
 

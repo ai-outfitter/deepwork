@@ -23682,15 +23682,24 @@ function safeSessionId(sessionId) {
 // src/workflows/json-schema.ts
 var import_ajv2 = __toESM(require_ajv(), 1);
 var import__ = __toESM(require__(), 1);
+var MAX_COMPILED_SCHEMAS = 128;
 var compiledSchemas = /* @__PURE__ */ new Map();
 function compileOutputJsonSchema(schema) {
   const key = JSON.stringify(schema);
   const cached2 = compiledSchemas.get(key);
-  if (cached2) return cached2;
+  if (cached2) {
+    compiledSchemas.delete(key);
+    compiledSchemas.set(key, cached2);
+    return cached2;
+  }
   const schemaDeclaration = typeof schema.$schema === "string" ? schema.$schema : "";
   const module = schemaDeclaration.includes("2020-12") ? import__.default : import_ajv2.default;
   const AjvCtor = module;
   const validate = new AjvCtor({ allErrors: true, strict: false }).compile(schema);
+  if (compiledSchemas.size >= MAX_COMPILED_SCHEMAS) {
+    const oldest = compiledSchemas.keys().next().value;
+    if (oldest !== void 0) compiledSchemas.delete(oldest);
+  }
   compiledSchemas.set(key, validate);
   return validate;
 }
